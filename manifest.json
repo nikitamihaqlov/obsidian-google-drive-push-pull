@@ -1,0 +1,9 @@
+{
+    "id": "google-drive-push-pull",
+    "name": "Google Drive Push & Pull",
+    "version": "1.0.0",
+    "minAppVersion": "1.0.0",
+    "description": "Manually sync your vault with Google Drive in a Git push/pull style.",
+    "author": "Nikita Mikhailov",
+    "isDesktopOnly": false
+}
