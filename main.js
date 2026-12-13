@@ -1,15 +1,22 @@
-const { Plugin, PluginSettingTab, Setting } = require("obsidian");
+const {
+	Notice,
+	Plugin,
+	PluginSettingTab,
+	Setting,
+	requestUrl,
+} = require("obsidian");
 
 const DEFAULT_SETTINGS = {
 	clientId: "",
 	clientSecret: "",
-	refreshToken: ""
+	refreshToken: "",
 };
 
 class GoogleDrivePushPull extends Plugin {
 	async onload() {
-		await this.loadSettings();
+		this.isSyncing = false;
 
+		await this.loadSettings();
 		this.addSettingTab(new GoogleDrivePushPullSettingTab(this.app, this));
 
 		this.addCommand({
@@ -43,9 +50,66 @@ class GoogleDrivePushPull extends Plugin {
 		await this.saveData(this.settings);
 	}
 
-	push() {}
+	async getAccessToken() {
+		const response = await requestUrl({
+			url: "https://oauth2.googleapis.com/token",
+			method: "POST",
+			headers: {
+				"Content-Type": "application/x-www-form-urlencoded",
+			},
+			body: new URLSearchParams({
+				client_id: this.settings.clientId,
+				client_secret: this.settings.clientSecret,
+				grant_type: "refresh_token",
+				refresh_token: this.settings.refreshToken,
+			}).toString(),
+		});
 
-	pull() {}
+		return response.json.access_token;
+	}
+
+	async sync(action, callback) {
+		if (this.isSyncing) {
+			new Notice(`Google Drive: Already ${action.toLowerCase()}ing`);
+			return;
+		}
+
+		this.isSyncing = true;
+		const notice = new Notice("Google Drive: Authenticating...", 0);
+
+		try {
+			const { clientId, clientSecret, refreshToken } = this.settings;
+			if (!clientId || !clientSecret || !refreshToken) {
+				throw Error("Missing credentials");
+			}
+
+			const accessToken = await this.getAccessToken();
+			notice.setMessage(
+				`Google Drive: ${action.charAt(0).toUpperCase() + action.slice(1)}ing...`,
+			);
+			await callback(accessToken);
+			notice.hide();
+			new Notice(
+				`Google Drive: ${action.charAt(0).toUpperCase() + action.slice(1)} completed`,
+			);
+		} catch (e) {
+			notice.hide();
+			console.log("[Google Drive Push & Pull]", e);
+			new Notice(
+				`Google Drive: ${action.charAt(0).toUpperCase() + action.slice(1)} failed with "${e.message}"`,
+			);
+		} finally {
+			this.isSyncing = false;
+		}
+	}
+
+	push() {
+		return this.sync("push", async (accessToken) => {});
+	}
+
+	pull() {
+		return this.sync("pull", async (accessToken) => {});
+	}
 }
 
 class GoogleDrivePushPullSettingTab extends PluginSettingTab {
