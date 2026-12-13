@@ -1,7 +1,15 @@
 const { Plugin, PluginSettingTab, Setting } = require("obsidian");
 
+const DEFAULT_SETTINGS = {
+	clientId: "",
+	clientSecret: "",
+	refreshToken: ""
+};
+
 class GoogleDrivePushPull extends Plugin {
-	onload() {
+	async onload() {
+		await this.loadSettings();
+
 		this.addSettingTab(new GoogleDrivePushPullSettingTab(this.app, this));
 
 		this.addCommand({
@@ -25,6 +33,14 @@ class GoogleDrivePushPull extends Plugin {
 		this.addRibbonIcon("cloud-download", "Google Drive: Pull", () => {
 			this.pull();
 		});
+	}
+
+	async loadSettings() {
+		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+	}
+
+	async saveSettings() {
+		await this.saveData(this.settings);
 	}
 
 	push() {}
@@ -51,8 +67,11 @@ class GoogleDrivePushPullSettingTab extends PluginSettingTab {
 			.addText((text) =>
 				text
 					.setPlaceholder("Enter Client ID")
-					.setValue("")
-					.onChange(async (value) => {}),
+					.setValue(this.plugin.settings.clientId)
+					.onChange(async (value) => {
+						this.plugin.settings.clientId = value.trim();
+						await this.plugin.saveSettings();
+					}),
 			);
 
 		new Setting(itemsEl)
@@ -62,8 +81,11 @@ class GoogleDrivePushPullSettingTab extends PluginSettingTab {
 				text.inputEl.type = "password";
 				text
 					.setPlaceholder("Enter Client Secret")
-					.setValue("")
-					.onChange(async (value) => {});
+					.setValue(this.plugin.settings.clientSecret)
+					.onChange(async (value) => {
+						this.plugin.settings.clientSecret = value.trim();
+						await this.plugin.saveSettings();
+					});
 			});
 
 		new Setting(itemsEl)
@@ -73,8 +95,11 @@ class GoogleDrivePushPullSettingTab extends PluginSettingTab {
 				text.inputEl.type = "password";
 				text
 					.setPlaceholder("Enter Refresh Token")
-					.setValue("")
-					.onChange(async (value) => {});
+					.setValue(this.plugin.settings.refreshToken)
+					.onChange(async (value) => {
+						this.plugin.settings.refreshToken = value.trim();
+						await this.plugin.saveSettings();
+					});
 			});
 	}
 }
